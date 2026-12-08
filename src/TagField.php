@@ -472,6 +472,30 @@ class TagField extends MultiSelectField
     }
 
     /**
+     * The tags this field offers. The admin API reads it to answer picker option requests and to check saved IDs.
+     */
+    public function getOptionSource(): SS_List
+    {
+        return $this->getSourceList();
+    }
+
+    /**
+     * Links exactly these tag IDs to the record's relation and never creates a tag. The admin API calls it
+     * in place of saveInto(), which reads every value as a title.
+     *
+     * @param array<int|string> $ids
+     */
+    public function saveApiIDs(DataObjectInterface $record, array $ids): void
+    {
+        $name = $this->getName();
+        $relation = $record->hasMethod($name) ? $record->$name() : null;
+        if (!$relation instanceof Relation) {
+            throw new Exception("TagField $name needs a relation on the record to save IDs");
+        }
+        $relation->setByIDList(array_filter($ids));
+    }
+
+    /**
      * Get or create tag with the given value
      *
      * @param string $value
